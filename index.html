@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>Survive România</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: #eee;
+    padding: 20px;
+    max-width: 700px;
+    margin: auto;
+  }
+  button {
+    display: block;
+    margin: 8px 0;
+    padding: 12px;
+    width: 100%;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  input {
+    padding: 8px;
+    font-size: 16px;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .lives {
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  .story {
+    font-style: italic;
+    color: #ccc;
+    margin-bottom: 15px;
+  }
+</style>
+</head>
+<body>
+
+<h2 id="title"></h2>
+<p class="lives" id="lives"></p>
+<p class="story" id="story"></p>
+<div id="text"></div>
+<div id="choices"></div>
+
+<script>
+let level = 0;
+let lives = 3;
+let questionIndex = 0;
+
+let player = {
+  country: "",
+  gender: "",
+  age: ""
+};
+
+const levels = [
+  {
+    title: "LEVEL 1 – Cine ești?",
+    story: "România este într-o apocalipsă ușoară cu zombie. Ca să supraviețuiești, trebuie să te prezinți corect.",
+    questions: [
+      { custom: "country" },
+      { custom: "gender" },
+      { custom: "age" },
+      {
+        text: () => `Eu ___ din ${player.country}.`,
+        choices: ["este", "sunt"],
+        correct: 1
+      },
+      {
+        text: "Eu ___ elev.",
+        choices: ["este", "sunt"],
+        correct: 1
+      }
+    ]
+  },
+  {
+    title: "LEVEL 2 – Micul dejun",
+    story: "Dimineața trebuie să mănânci ca să ai energie.",
+    questions: [
+      {
+        text: "Eu ___ mic dejun.",
+        choices: ["mănânc", "mănâncă"],
+        correct: 0
+      },
+      {
+        text: "Eu ___ lapte.",
+        choices: ["beau", "bea"],
+        correct: 0
+      },
+      {
+        text: "Dimineața eu ___ acasă.",
+        choices: ["sunt", "este"],
+        correct: 0
+      },
+      {
+        text: () => `Eu ___ ${player.age} ani.`,
+        choices: ["am", "are"],
+        correct: 0
+      }
+    ]
+  },
+  {
+    title: "LEVEL 3 – Magazinul sigur",
+    story: "Ajungi la un magazin sigur. Trebuie să cumperi mâncare.",
+    questions: [
+      {
+        text: "Eu ___ mâncare.",
+        choices: ["cumpăr", "cumpără"],
+        correct: 0
+      },
+      {
+        text: "Eu ___ apă.",
+        choices: ["cumpăr", "cumpără"],
+        correct: 0
+      },
+      {
+        text: "Eu ___ la magazin.",
+        choices: ["sunt", "este"],
+        correct: 0
+      }
+    ]
+  },
+  {
+    title: "LEVEL 4 – Zombie encounter",
+    story: "Un zombie apare! Ca să scapi, trebuie să conjughi corect verbul «a fi».",
+    questions: [
+      {
+        text: () => `Eu ___ ${player.gender}.`,
+        choices: ["sunt", "este"],
+        correct: 0
+      },
+      {
+        text: "Zombie-ul ___ lent.",
+        choices: ["sunt", "este"],
+        correct: 1
+      },
+      {
+        text: "Noi ___ în siguranță.",
+        choices: ["suntem", "este"],
+        correct: 0
+      }
+    ]
+  },
+  {
+    title: "LEVEL 5 – Seara",
+    story: "Este seară. Spui ce faci după o zi grea.",
+    questions: [
+      {
+        text: "Seara eu ___ acasă.",
+        choices: ["sunt", "este"],
+        correct: 0
+      },
+      {
+        text: "Eu ___ temele.",
+        choices: ["fac", "face"],
+        correct: 0
+      },
+      {
+        text: "Eu ___ TV.",
+        choices: ["mă uit la", "mă uită la"],
+        correct: 0
+      }
+    ]
+  }
+];
+
+function render() {
+  document.getElementById("title").innerText = levels[level].title;
+  document.getElementById("lives").innerText = "Vieți: ❤️".repeat(lives);
+  document.getElementById("story").innerText = levels[level].story;
+
+  const q = levels[level].questions[questionIndex];
+  const textDiv = document.getElementById("text");
+  const choicesDiv = document.getElementById("choices");
+  choicesDiv.innerHTML = "";
+
+  if (q.custom) {
+    handleCustom(q.custom);
+    return;
+  }
+
+  const questionText = typeof q.text === "function" ? q.text() : q.text;
+  textDiv.innerText = questionText;
+
+  q.choices.forEach((choice, index) => {
+    const btn = document.createElement("button");
+    btn.innerText = choice;
+    btn.onclick = () => choose(index);
+    choicesDiv.appendChild(btn);
+  });
+}
+
+function handleCustom(type) {
+  const textDiv = document.getElementById("text");
+  const choicesDiv = document.getElementById("choices");
+
+  if (type === "country") {
+    textDiv.innerText = "Din ce țară ești?";
+  }
+  if (type === "gender") {
+    textDiv.innerText = "Ești băiat sau fată?";
+  }
+  if (type === "age") {
+    textDiv.innerText = "Câți ani ai?";
+  }
+
+  const input = document.createElement("input");
+  const btn = document.createElement("button");
+  btn.innerText = "Confirmă";
+
+  btn.onclick = () => {
+    if (input.value) {
+      if (type === "country") player.country = input.value;
+      if (type === "gender") player.gender = input.value;
+      if (type === "age") player.age = input.value;
+      nextQuestion();
+      render();
+    }
+  };
+
+  choicesDiv.appendChild(input);
+  choicesDiv.appendChild(btn);
+}
+
+function choose(index) {
+  const q = levels[level].questions[questionIndex];
+  if (index === q.correct) {
+    nextQuestion();
+  } else {
+    lives--;
+    if (lives === 0) {
+      lives = 3;
+      questionIndex = 0;
+      alert("Ai pierdut toate viețile! Reiei nivelul.");
+    }
+  }
+  render();
+}
+
+function nextQuestion() {
+  questionIndex++;
+  if (questionIndex >= levels[level].questions.length) {
+    level++;
+    if (level >= levels.length) {
+      document.body.innerHTML =
+        "<h1>🎉 AI SUPRAVIEȚUIT ÎN ROMÂNIA 🎉</h1><p>Româna te-a salvat 🧠🧟‍♂️</p>";
+      return;
+    }
+    lives = 3;
+    questionIndex = 0;
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
